@@ -309,8 +309,12 @@
     }
     .copy:hover { background: rgba(255,255,255,.16); }
 
-    .lab-logo { display: inline-block; margin-top: 18px; }
-    .lab-logo img { height: 52px; width: auto; transition: opacity .15s; }
+    .lab-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 6px 22px; }
+    .lab-logo { display: inline-block; }
+    .lab-logo img { height: clamp(52px, 6vw, 76px); width: auto; transition: opacity .15s; }
+    .lab-link { font-family: var(--mono); font-size: 0.74rem; color: var(--soft); text-decoration: none; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.6); white-space: nowrap; }
+    .lab-link:hover { color: var(--ink); border-color: var(--ink); }
+    @media (max-width: 680px) { .lab-link { display: none; } }
     .lab-logo:hover img { opacity: .8; }
 
     footer { padding: 26px 0 48px; }
@@ -395,9 +399,6 @@
           <sup>2</sup>The Robotics Institute, Carnegie Mellon University &nbsp;
           <sup>3</sup>Energy AI, KENTECH &nbsp;·&nbsp; <sup>†</sup>Corresponding authors
         </p>
-        <a class="lab-logo" href="https://vision3d-lab.github.io/" target="_blank" rel="noopener" aria-label="3D Vision &amp; Robotics Lab, UNIST">
-          <img src="static/images/lab_logo.png" alt="3D Vision &amp; Robotics Lab logo" width="1600" height="448">
-        </a>
 
         <div class="actions" aria-label="Project resources">
           <a class="btn solid" href="static/pdfs/SF-VO_ACCV2026.pdf" target="_blank" rel="noopener">
@@ -425,6 +426,13 @@
       </div>
 
       <!-- live canvas -->
+      <div class="hero-right">
+      <div class="lab-row">
+        <a class="lab-logo" href="https://vision3d-lab.github.io/" target="_blank" rel="noopener" aria-label="3D Vision &amp; Robotics Lab, UNIST">
+          <img src="static/images/lab_logo.png" alt="3D Vision &amp; Robotics Lab logo" width="1600" height="448">
+        </a>
+        <a class="lab-link" href="https://vision3d-lab.github.io/" target="_blank" rel="noopener">vision3d-lab.github.io ↗</a>
+      </div>
       <div class="canvas" aria-label="Illustration of the SF-VO collect-then-adapt pipeline">
         <div class="dots" aria-hidden="true"></div>
         <div class="canvas-bar">
@@ -475,6 +483,7 @@
         <div class="cursor blue" id="cur-b" style="left:62%; top:66%;" aria-hidden="true">
           <span class="arrow">↖</span><span class="tag">Adapter</span>
         </div>
+      </div>
       </div>
     </div>
   </section>
