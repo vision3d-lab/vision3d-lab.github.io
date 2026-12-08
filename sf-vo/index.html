@@ -309,12 +309,21 @@
     }
     .copy:hover { background: rgba(255,255,255,.16); }
 
-    .lab-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 6px 22px; }
+    .lab-row { display: flex; align-items: center; justify-content: space-between; gap: 16px 22px; margin: 0 6px 22px; }
     .lab-logo { display: inline-block; }
-    .lab-logo img { height: clamp(52px, 6vw, 76px); width: auto; transition: opacity .15s; }
-    .lab-link { font-family: var(--mono); font-size: 0.74rem; color: var(--soft); text-decoration: none; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.6); white-space: nowrap; }
-    .lab-link:hover { color: var(--ink); border-color: var(--ink); }
-    @media (max-width: 680px) { .lab-link { display: none; } }
+    .lab-logo img { height: clamp(46px, 4.4vw, 62px); width: auto; transition: opacity .15s; }
+    .partner-logos { display: flex; align-items: center; gap: clamp(12px, 1.4vw, 18px); }
+    .partner-logos a { display: block; transition: opacity .15s; }
+    .partner-logos a:hover { opacity: .75; }
+    .partner-logos img { width: auto; display: block; }
+    .partner-logos .kentech { height: clamp(20px, 1.9vw, 26px); }
+    .partner-logos .cmu { height: clamp(26px, 2.4vw, 34px); }
+    .logo-sep { width: 1px; height: 30px; background: rgba(0,0,0,.14); }
+    .lab-row { flex-wrap: nowrap; }
+    @media (max-width: 1180px) { .lab-row { flex-wrap: wrap; } }
+    @media (max-width: 680px) { .lab-row { justify-content: flex-start; } .partner-logos .logo-sep:first-child { display: none; } }
+    .venue-logo { display: inline-block; margin-bottom: 22px; }
+    .venue-logo img { height: clamp(40px, 4.2vw, 52px); width: auto; display: block; }
     .lab-logo:hover img { opacity: .8; }
 
     footer { padding: 26px 0 48px; }
@@ -371,18 +380,9 @@
   <section class="hero" id="top">
     <div class="wrap hero-grid">
       <div>
-        <div class="presence">
-          <div class="avatars" aria-hidden="true">
-            <span class="avatar av-v">JL</span>
-            <span class="avatar av-a">IL</span>
-            <span class="avatar av-e">JO</span>
-            <span class="avatar av-v">US</span>
-            <span class="avatar av-a">KJ</span>
-          </div>
-          <span class="presence-copy"><b>5 authors</b> · UNIST · CMU · KENTECH</span>
-        </div>
-
-        <span class="venue"><i></i>ACCV 2026</span>
+        <a class="venue-logo" href="https://accv2026.org/" target="_blank" rel="noopener" aria-label="ACCV 2026, December 14-18, Osaka, Japan">
+          <img src="static/images/accv2026_logo.png" alt="ACCV 2026 · Dec 14–18, 2026 · Osaka, Japan" width="1024" height="245">
+        </a>
         <h1>SF-VO</h1>
         <p class="hero-sub">Self-Supervised Few-Shot Adaptation for Visual Odometry</p>
         <p class="hero-copy">Collect a few target-domain episodes, curate them with pose consistency, and train only a compact adapter on a frozen VO backbone. No labels, no depth or flow networks, no full fine-tuning.</p>
@@ -431,7 +431,12 @@
         <a class="lab-logo" href="https://vision3d-lab.github.io/" target="_blank" rel="noopener" aria-label="3D Vision &amp; Robotics Lab, UNIST">
           <img src="static/images/lab_logo.png" alt="3D Vision &amp; Robotics Lab logo" width="1600" height="448">
         </a>
-        <a class="lab-link" href="https://vision3d-lab.github.io/" target="_blank" rel="noopener">vision3d-lab.github.io ↗</a>
+        <div class="partner-logos">
+          <span class="logo-sep" aria-hidden="true"></span>
+          <a href="https://www.kentech.ac.kr/" target="_blank" rel="noopener" aria-label="KENTECH"><img class="kentech" src="static/images/kentech_logo.png" alt="KENTECH, Korea Institute of Energy Technology" width="659" height="158"></a>
+          <span class="logo-sep" aria-hidden="true"></span>
+          <a href="https://www.ri.cmu.edu/" target="_blank" rel="noopener" aria-label="Carnegie Mellon University Robotics Institute"><img class="cmu" src="static/images/cmu_ri_logo.svg" alt="Carnegie Mellon University Robotics Institute" width="1186" height="204"></a>
+        </div>
       </div>
       <div class="canvas" aria-label="Illustration of the SF-VO collect-then-adapt pipeline">
         <div class="dots" aria-hidden="true"></div>
