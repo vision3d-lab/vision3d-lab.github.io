@@ -309,8 +309,21 @@
     }
     .copy:hover { background: rgba(255,255,255,.16); }
 
-    footer { padding: 40px 0 56px; font-size: 0.8rem; color: var(--soft); }
-    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+    .lab-logo { display: inline-block; margin-top: 18px; }
+    .lab-logo img { height: 52px; width: auto; transition: opacity .15s; }
+    .lab-logo:hover img { opacity: .8; }
+
+    footer { padding: 26px 0 48px; }
+    .foot-card {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
+      padding: clamp(26px, 4vw, 40px); border-radius: 1.75rem; background: var(--ink); color: #a3a3a3;
+      background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 24px 24px;
+    }
+    .foot-logo img { height: clamp(60px, 8vw, 84px); width: auto; }
+    .foot-meta { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; text-align: right; }
+    .foot-meta span:first-child { color: #fff; font-weight: 600; }
+    .foot-meta a { color: #e5e5e5; }
+    @media (max-width: 680px) { .foot-meta { text-align: left; } }
 
     /* ---------- responsive ---------- */
     @media (max-width: 980px) {
@@ -382,6 +395,9 @@
           <sup>2</sup>The Robotics Institute, Carnegie Mellon University &nbsp;
           <sup>3</sup>Energy AI, KENTECH &nbsp;·&nbsp; <sup>†</sup>Corresponding authors
         </p>
+        <a class="lab-logo" href="https://vision3d-lab.github.io/" target="_blank" rel="noopener" aria-label="3D Vision &amp; Robotics Lab, UNIST">
+          <img src="static/images/lab_logo.png" alt="3D Vision &amp; Robotics Lab logo" width="1600" height="448">
+        </a>
 
         <div class="actions" aria-label="Project resources">
           <a class="btn solid" href="static/pdfs/SF-VO_ACCV2026.pdf" target="_blank" rel="noopener">
@@ -757,8 +773,16 @@
 
   <footer>
     <div class="wrap">
-      <span>SF-VO · ACCV 2026 · <a href="https://vision3d-lab.github.io/">3D Vision &amp; Robotics Lab, UNIST</a></span>
-      <span>Contact: junhee98@unist.ac.kr</span>
+      <div class="foot-card">
+        <a class="foot-logo" href="https://vision3d-lab.github.io/" target="_blank" rel="noopener" aria-label="3D Vision &amp; Robotics Lab, UNIST">
+          <img src="static/images/lab_logo_white.png" alt="3D Vision &amp; Robotics Lab logo" width="1600" height="448" loading="lazy">
+        </a>
+        <div class="foot-meta">
+          <span>SF-VO · ACCV 2026</span>
+          <span>3D Vision &amp; Robotics Lab, Graduate School of AI, UNIST</span>
+          <span>Contact: <a href="mailto:junhee98@unist.ac.kr">junhee98@unist.ac.kr</a></span>
+        </div>
+      </div>
     </div>
   </footer>
 
