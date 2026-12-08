@@ -1,384 +1,821 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SF-VO: Self-Supervised Few-Shot Adaptation for Visual Odometry</title>
+  <meta name="description" content="SF-VO (ACCV 2026): a self-supervised collect-then-adapt framework that specializes an off-the-shelf visual odometry model to a target domain with a few curated episodes and compact adapters.">
+  <meta name="keywords" content="SF-VO, visual odometry, few-shot adaptation, self-supervised learning, parameter-efficient fine-tuning, Conv-Adapter, DPVO, DROID-VO, ACCV 2026">
+  <meta name="author" content="Junhee Lee, Inha Lee, Jean Oh, Ukcheol Shin, Kyungdon Joo">
+  <link rel="canonical" href="https://vision3d-lab.github.io/sf-vo/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SF-VO: Self-Supervised Few-Shot Adaptation for Visual Odometry">
+  <meta property="og:description" content="Collect, curate, adapt: few-shot target-domain specialization of VO models with compact adapters on a frozen backbone. ACCV 2026.">
+  <meta property="og:url" content="https://vision3d-lab.github.io/sf-vo/">
+  <meta property="og:image" content="https://vision3d-lab.github.io/sf-vo/static/images/teaser.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0a0a'/%3E%3Cpath d='M14 44c8-2 10-20 20-22s10 10 16 6' fill='none' stroke='%23fcd34d' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='28' r='5' fill='%236ee7b7'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 
-    <title>SF-VO: Self-Supervised Few-Shot Adaptation for Visual Odometry</title>
-    <meta
-      name="description"
-      content="Project page for SF-VO, a self-supervised few-shot adaptation framework for visual odometry."
-    >
-    <meta
-      name="keywords"
-      content="SF-VO, visual odometry, few-shot adaptation, self-supervised learning, parameter-efficient fine-tuning"
-    >
-    <meta name="author" content="Junhee Lee, Inha Lee, Jean Oh, Ukcheol Shin, Kyungdon Joo">
+  <style>
+    :root {
+      --bg: #f4f1eb;
+      --ink: #0a0a0a;
+      --ink-2: #262626;
+      --muted: #525252;
+      --soft: #737373;
+      --line: rgba(0, 0, 0, 0.1);
+      --line-2: #d4d4d4;
+      --paper: #ffffff;
+      --amber-200: #fde68a;
+      --amber-300: #fcd34d;
+      --violet-200: #ddd6fe;
+      --violet-300: #c4b5fd;
+      --violet-600: #7c3aed;
+      --blue-600: #2563eb;
+      --emerald-50: #ecfdf5;
+      --emerald-300: #6ee7b7;
+      --emerald-400: #34d399;
+      --emerald-700: #047857;
+      --shadow-lg: 0 30px 80px -20px rgba(28, 25, 23, 0.25), 0 8px 24px -12px rgba(28, 25, 23, 0.12);
+      --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.12), 0 2px 4px -2px rgba(0, 0, 0, 0.08);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
 
-    <link rel="canonical" href="https://vision3d-lab.github.io/sf-vo/">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="SF-VO: Self-Supervised Few-Shot Adaptation for Visual Odometry">
-    <meta
-      property="og:description"
-      content="A self-supervised collect-then-adapt framework for efficient target-domain specialization of visual odometry models."
-    >
-    <meta property="og:url" content="https://vision3d-lab.github.io/sf-vo/">
-    <meta name="twitter:card" content="summary">
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312756f'/%3E%3Cpath d='M17 22h30M17 32h23M17 42h30' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E"
-    >
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    img { max-width: 100%; display: block; }
 
-    <style>
-      :root {
-        color-scheme: light;
-        --ink: #16202a;
-        --muted: #62707d;
-        --line: #dfe6eb;
-        --paper: #ffffff;
-        --wash: #f4f7f8;
-        --accent: #12756f;
-        --accent-dark: #0b504c;
-        --accent-soft: #ddf1ee;
-        --shadow: 0 24px 70px rgba(21, 48, 56, 0.09);
-      }
+    .wrap { width: min(1152px, calc(100% - 40px)); margin: 0 auto; }
 
-      * {
-        box-sizing: border-box;
-      }
+    /* ---------- top bar ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(244, 241, 235, 0.82);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid transparent;
+      transition: border-color .2s;
+    }
+    .topbar.scrolled { border-bottom-color: var(--line); }
+    .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+    .brand-dot { width: 22px; height: 22px; border-radius: 7px; background: var(--ink); position: relative; }
+    .brand-dot::after { content: ""; position: absolute; right: 4px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--emerald-300); }
+    .nav { display: flex; gap: 4px; }
+    .nav a { padding: 6px 11px; border-radius: 999px; font-size: 0.86rem; font-weight: 500; color: var(--muted); text-decoration: none; }
+    .nav a:hover { background: rgba(0,0,0,.05); color: var(--ink); }
 
-      html {
-        scroll-behavior: smooth;
-      }
+    /* ---------- hero ---------- */
+    .hero { padding: 56px 0 84px; }
+    .hero-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 56px; align-items: center; }
 
-      body {
-        margin: 0;
-        background:
-          radial-gradient(circle at 50% 0, rgba(18, 117, 111, 0.1), transparent 32rem),
-          var(--wash);
-        color: var(--ink);
-        font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        line-height: 1.65;
-      }
+    .presence { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+    .avatars { display: flex; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 0.7rem; font-weight: 700; color: rgba(0,0,0,.72);
+      box-shadow: 0 0 0 3px var(--bg);
+    }
+    .avatar + .avatar { margin-left: -5px; }
+    .av-v { background: var(--violet-300); }
+    .av-a { background: var(--amber-300); }
+    .av-e { background: var(--emerald-300); }
+    .presence-copy { font-size: 0.84rem; color: var(--muted); }
+    .presence-copy b { color: var(--ink); font-weight: 600; }
 
-      a {
-        color: var(--accent-dark);
-        text-underline-offset: 0.2em;
-      }
+    .venue {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; margin-bottom: 18px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(255,255,255,.6);
+      font-family: var(--mono); font-size: 0.74rem; letter-spacing: .04em; color: var(--ink-2);
+    }
+    .venue i { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald-400); box-shadow: 0 0 0 3px rgba(52,211,153,.2); }
 
-      .shell {
-        width: min(940px, calc(100% - 32px));
-        margin: 0 auto;
-      }
+    h1 {
+      margin: 0;
+      font-size: clamp(3rem, 6.4vw, 4.6rem);
+      font-weight: 600;
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+    }
+    .hero-sub {
+      margin: 18px 0 0;
+      font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+      font-weight: 500; line-height: 1.25; letter-spacing: -0.025em; color: var(--ink-2);
+    }
+    .hero-copy { margin: 18px 0 0; max-width: 31rem; color: var(--muted); font-size: 1rem; }
 
-      .hero {
-        padding: clamp(72px, 12vw, 136px) 0 64px;
-        text-align: center;
-      }
+    .authors { margin: 26px 0 0; font-size: 0.95rem; font-weight: 500; line-height: 1.9; }
+    .authors a { text-decoration: none; border-bottom: 1px solid var(--line-2); }
+    .authors a:hover { border-bottom-color: var(--ink); }
+    .authors sup { font-size: .68em; color: var(--soft); margin-left: 1px; }
+    .affil { margin: 6px 0 0; font-size: 0.8rem; color: var(--soft); line-height: 1.6; }
 
-      .venue {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-        margin: 0 0 24px;
-        padding: 7px 14px;
-        border: 1px solid rgba(18, 117, 111, 0.2);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.75);
-        color: var(--accent-dark);
-        font-size: 0.84rem;
-        font-weight: 750;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px; border-radius: 999px;
+      font-size: 0.875rem; font-weight: 500; text-decoration: none;
+      border: 1px solid var(--line-2); background: transparent; color: var(--ink);
+      transition: transform .15s, background .15s, border-color .15s;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--ink); }
+    .btn.solid { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .btn.solid:hover { background: #262626; }
+    .btn.off { color: var(--soft); cursor: default; border-style: dashed; }
+    .btn.off:hover { transform: none; border-color: var(--line-2); }
+    .btn svg { width: 16px; height: 16px; }
 
-      .venue::before {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--accent);
-        content: "";
-      }
+    .ticker {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 26px; font-size: 0.84rem; color: var(--muted); min-height: 1.4em;
+    }
+    .ticker .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--emerald-400); flex: none; }
+    .ticker .pulse::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--emerald-400); opacity: .4; animation: ping 1.8s ease-out infinite; }
+    @keyframes ping { from { transform: scale(.6); opacity: .6; } to { transform: scale(1.6); opacity: 0; } }
+    #ticker-text { transition: opacity .35s; }
 
-      h1 {
-        max-width: 880px;
-        margin: 0 auto;
-        font-size: clamp(2.4rem, 7vw, 4.9rem);
-        font-weight: 800;
-        letter-spacing: -0.055em;
-        line-height: 1.04;
-      }
+    /* ---------- canvas ---------- */
+    .canvas {
+      position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 2rem; background: #fff;
+      box-shadow: var(--shadow-lg);
+    }
+    .dots {
+      position: absolute; inset: 0; opacity: .4;
+      background-image: radial-gradient(#a3a3a3 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .canvas-bar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; font-size: 0.74rem; color: var(--soft);
+    }
+    .canvas-bar .dotsrow { display: flex; gap: 6px; }
+    .canvas-bar .dotsrow span { width: 9px; height: 9px; border-radius: 50%; background: #e5e5e5; }
+    .canvas-bar .file { font-family: var(--mono); }
+    .canvas-bar .live { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: var(--emerald-50); color: var(--emerald-700); font-weight: 600; }
+    .canvas-bar .live i { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald-400); }
 
-      h1 .accent {
-        color: var(--accent);
-      }
+    .connectors { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .note {
+      position: absolute; z-index: 2;
+      padding: 14px 16px; border-radius: 0.75rem; box-shadow: var(--shadow-md);
+      font-size: clamp(0.68rem, 1.25vw, 0.82rem); line-height: 1.4;
+    }
+    .note .k { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: .9em; opacity: .62; }
+    .note b { display: block; font-size: 1.2em; letter-spacing: -0.02em; margin-bottom: 3px; }
+    .note-collect { left: 6%; top: 15%; width: 31%; background: var(--amber-200); transform: rotate(-3deg); }
+    .note-curate { left: 42%; top: 11%; width: 31%; background: var(--violet-200); transform: rotate(2deg); }
+    .card-adapt {
+      position: absolute; z-index: 2; left: 6%; bottom: 7%; width: 40%;
+      padding: 14px 16px; border-radius: 0.9rem; border: 1.5px solid var(--emerald-400); background: var(--emerald-50);
+      font-size: clamp(0.68rem, 1.25vw, 0.82rem); line-height: 1.4;
+    }
+    .card-adapt .k { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: .9em; color: var(--emerald-700); }
+    .card-adapt b { display: block; font-size: 1.2em; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { padding: 2px 8px; border-radius: 999px; background: #fff; border: 1px solid rgba(4,120,87,.2); font-size: .88em; color: var(--emerald-700); font-weight: 500; }
 
-      .subtitle {
-        max-width: 770px;
-        margin: 21px auto 0;
-        color: #35434e;
-        font-size: clamp(1.25rem, 3vw, 1.9rem);
-        font-weight: 500;
-        line-height: 1.35;
-      }
+    .traj {
+      position: absolute; z-index: 2; right: 5%; bottom: 8%; width: 44%;
+      padding: 10px 12px 8px; border-radius: 0.9rem; background: rgba(255,255,255,.92);
+      border: 1px solid var(--line); box-shadow: var(--shadow-md);
+    }
+    .traj-head { display: flex; justify-content: space-between; font-size: clamp(0.6rem, 1vw, 0.7rem); color: var(--soft); margin-bottom: 2px; }
+    .traj-head b { color: var(--ink); font-weight: 600; }
+    .traj svg { width: 100%; height: auto; display: block; }
+    .legend { display: flex; gap: 10px; font-size: clamp(0.56rem, .95vw, 0.66rem); color: var(--muted); }
+    .legend span::before { content: ""; display: inline-block; width: 12px; height: 2px; margin-right: 4px; vertical-align: middle; background: currentColor; }
+    .lg-gt { color: #a3a3a3; } .lg-dp { color: #f59e0b; } .lg-ours { color: var(--blue-600); }
+    #ours-path { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 3.2s ease-out .4s forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
 
-      .authors {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 18px;
-        margin: 32px auto 0;
-        font-size: 1.04rem;
-        font-weight: 650;
-      }
+    .cursor { position: absolute; z-index: 4; transition: all 1000ms cubic-bezier(.4,0,.2,1); pointer-events: none; }
+    .cursor .arrow { font-size: 20px; line-height: 1; display: block; }
+    .cursor .tag { display: inline-block; margin-left: 12px; margin-top: -2px; padding: 2px 8px; border-radius: 999px; color: #fff; font-size: 0.7rem; font-weight: 600; white-space: nowrap; }
+    .cursor.violet .arrow { color: var(--violet-600); } .cursor.violet .tag { background: var(--violet-600); }
+    .cursor.blue .arrow { color: var(--blue-600); } .cursor.blue .tag { background: var(--blue-600); }
 
-      .affiliations {
-        margin: 10px auto 0;
-        color: var(--muted);
-        font-size: 0.94rem;
-      }
+    /* ---------- sections ---------- */
+    section { padding: 26px 0; }
+    .panel { border: 1px solid var(--line); border-radius: 1.75rem; background: var(--paper); padding: clamp(26px, 5vw, 56px); }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; font-family: var(--mono); font-size: 0.74rem; letter-spacing: .05em; color: var(--soft); text-transform: uppercase; }
+    .eyebrow i { width: 8px; height: 8px; border-radius: 2px; }
+    h2 { margin: 0 0 18px; font-size: clamp(1.8rem, 3.6vw, 2.6rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1.05; }
+    h3 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 600; letter-spacing: -0.02em; }
+    p { margin: 0 0 14px; }
+    .lede { font-size: 1.06rem; color: var(--ink-2); max-width: 54rem; }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.86rem; }
 
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 10px;
-        margin-top: 32px;
-      }
+    figure { margin: 0; }
+    .fig {
+      position: relative; padding: clamp(14px, 3vw, 28px); border-radius: 1.25rem;
+      border: 1px solid var(--line); background: #fff;
+    }
+    .fig.dotted { background-color: #fcfbf8; background-image: radial-gradient(rgba(163,163,163,.35) 1px, transparent 1px); background-size: 24px 24px; }
+    .fig img { margin: 0 auto; border-radius: 6px; }
+    figcaption { margin-top: 12px; font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
+    figcaption b { color: var(--ink); }
 
-      .button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 136px;
-        min-height: 46px;
-        padding: 10px 20px;
-        border: 1px solid #28343e;
-        border-radius: 999px;
-        background: #1e2932;
-        color: #fff;
-        font-size: 0.93rem;
-        font-weight: 700;
-        text-decoration: none;
-      }
+    /* stats */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 30px; }
+    .stat { position: relative; padding: 20px 20px 18px; border-radius: 1.1rem; border: 1px solid var(--line); background: #fff; overflow: hidden; }
+    .stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+    .stat.s1::before { background: var(--amber-300); } .stat.s2::before { background: var(--violet-300); }
+    .stat.s3::before { background: var(--emerald-300); } .stat.s4::before { background: #93c5fd; }
+    .stat .num { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 600; letter-spacing: -0.05em; line-height: 1.05; }
+    .stat .num small { font-size: .5em; font-weight: 500; letter-spacing: -0.01em; color: var(--soft); margin-left: 3px; }
+    .stat .lbl { margin-top: 6px; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
 
-      .button[aria-disabled="true"] {
-        border-color: var(--line);
-        background: rgba(255, 255, 255, 0.72);
-        color: #74808a;
-        cursor: default;
-      }
+    /* contributions as sticky notes */
+    .notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 30px; }
+    .stick { padding: 18px; border-radius: 0.75rem; box-shadow: var(--shadow-md); font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+    .stick .k { display: block; font-family: var(--mono); font-size: 0.72rem; opacity: .6; margin-bottom: 8px; }
+    .stick:nth-child(1) { background: var(--amber-200); transform: rotate(-1.5deg); }
+    .stick:nth-child(2) { background: var(--violet-200); transform: rotate(1.2deg); }
+    .stick:nth-child(3) { background: #d1fae5; transform: rotate(-0.8deg); }
+    .stick:nth-child(4) { background: #dbeafe; transform: rotate(1.5deg); }
 
-      .card {
-        overflow: hidden;
-        margin-bottom: 72px;
-        border: 1px solid rgba(202, 215, 220, 0.9);
-        border-radius: 26px;
-        background: var(--paper);
-        box-shadow: var(--shadow);
-      }
+    /* method */
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+    .step { padding: 22px; border-radius: 1.1rem; border: 1px solid var(--line); background: #fcfbf8; }
+    .step .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; margin-bottom: 10px; }
+    .tag.amber { background: var(--amber-200); } .tag.emerald { background: #d1fae5; color: var(--emerald-700); }
+    .step ul { margin: 8px 0 0; padding-left: 1.1em; color: var(--muted); font-size: 0.92rem; }
+    .step li { margin: 5px 0; }
+    .step li b { color: var(--ink); font-weight: 600; }
+    .eq {
+      margin: 14px 0 0; padding: 12px 14px; border-radius: 0.7rem; background: #fff; border: 1px dashed var(--line-2);
+      font-family: var(--mono); font-size: 0.8rem; color: var(--ink-2); overflow-x: auto; white-space: nowrap;
+    }
+    .split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 22px; align-items: center; margin-top: 22px; }
 
-      .flow {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        border-bottom: 1px solid var(--line);
-        background: linear-gradient(135deg, #0e4f4b, #12756f);
-        color: #fff;
-      }
+    /* video */
+    .video { overflow: hidden; border-radius: 1.25rem; border: 1px solid var(--line); background: #000; box-shadow: var(--shadow-lg); }
+    .video video { display: block; width: 100%; height: auto; }
 
-      .flow-step {
-        position: relative;
-        min-height: 150px;
-        padding: 28px;
-        text-align: center;
-      }
+    /* tabs + tables */
+    .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #f5f5f4; border: 1px solid var(--line); margin-bottom: 18px; }
+    .tab { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; font: inherit; font-size: 0.86rem; font-weight: 500; color: var(--muted); cursor: pointer; }
+    .tab[aria-selected="true"] { background: var(--ink); color: #fff; }
+    .tabpanel[hidden] { display: none; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 1rem; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px 14px; text-align: center; border-bottom: 1px solid #f0efed; white-space: nowrap; }
+    th { font-size: 0.76rem; font-weight: 600; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; background: #fafaf9; }
+    td:first-child, th:first-child { text-align: left; }
+    tr:last-child td { border-bottom: 0; }
+    tr.base td { background: #fafaf9; font-weight: 500; }
+    tr.ft td { color: #b45309; }
+    tr.ours td:first-child { color: var(--blue-600); font-weight: 600; }
+    td.best { font-weight: 700; color: var(--ink); background: rgba(110,231,183,.25); }
+    .table-note { margin-top: 10px; font-size: 0.8rem; color: var(--soft); }
 
-      .flow-step + .flow-step {
-        border-left: 1px solid rgba(255, 255, 255, 0.2);
-      }
+    .grid-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
 
-      .flow-step + .flow-step::before {
-        position: absolute;
-        top: 50%;
-        left: 0;
-        width: 28px;
-        height: 28px;
-        border: 1px solid rgba(255, 255, 255, 0.32);
-        border-radius: 50%;
-        background: var(--accent-dark);
-        content: "→";
-        line-height: 26px;
-        transform: translate(-50%, -50%);
-      }
+    .ablate { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 8px; }
+    .ablate-side { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 680px) { .ablate-side { grid-template-columns: 1fr; } }
+    .yes { color: var(--emerald-700); font-weight: 700; }
+    .no { color: #d4d4d4; }
 
-      .flow-label {
-        display: block;
-        margin-bottom: 7px;
-        color: #bfe8e4;
-        font-size: 0.76rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
+    /* gallery */
+    .gallery-tabs { margin-top: 6px; }
 
-      .flow-title {
-        display: block;
-        font-size: 1.35rem;
-        font-weight: 800;
-      }
+    /* bibtex */
+    .bib { position: relative; }
+    pre {
+      margin: 0; padding: 22px; border-radius: 1rem; background: #0a0a0a; color: #e7e5e4;
+      font-family: var(--mono); font-size: 0.82rem; line-height: 1.7; overflow-x: auto;
+    }
+    .copy {
+      position: absolute; top: 12px; right: 12px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 0.76rem; cursor: pointer;
+    }
+    .copy:hover { background: rgba(255,255,255,.16); }
 
-      .flow-copy {
-        display: block;
-        margin-top: 5px;
-        color: rgba(255, 255, 255, 0.78);
-        font-size: 0.87rem;
-      }
+    footer { padding: 40px 0 56px; font-size: 0.8rem; color: var(--soft); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
 
-      .content {
-        padding: clamp(28px, 6vw, 58px);
-      }
+    /* ---------- responsive ---------- */
+    @media (max-width: 980px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+      .stats, .notes { grid-template-columns: repeat(2, 1fr); }
+      .split, .ablate { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .nav { display: none; }
+      .two, .grid-figs { grid-template-columns: 1fr; }
+      .canvas { aspect-ratio: 3 / 4.5; }
+      .note-collect { width: 42%; top: 13%; } .note-curate { left: 52%; width: 42%; top: 13%; }
+      .note .desc, .connectors, .canvas-bar .file { display: none; }
+      .card-adapt { width: 62%; top: 34%; bottom: auto; }
+      .traj { width: 70%; right: 6%; bottom: 4%; }
+      .stats, .notes { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      #ours-path { stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
 
-      h2 {
-        margin: 0 0 17px;
-        font-size: clamp(1.6rem, 4vw, 2.25rem);
-        letter-spacing: -0.035em;
-      }
+<body>
+  <header class="topbar" id="topbar">
+    <div class="wrap">
+      <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true"></span>SF-VO</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#abstract">Abstract</a>
+        <a href="#video">Video</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#ablation">Ablation</a>
+        <a href="#bibtex">BibTeX</a>
+      </nav>
+    </div>
+  </header>
 
-      .abstract {
-        margin: 0;
-        color: #35434e;
-        font-size: 1.02rem;
-        text-align: justify;
-      }
-
-      .notice {
-        display: flex;
-        align-items: flex-start;
-        gap: 13px;
-        margin-top: 28px;
-        padding: 16px 18px;
-        border-radius: 14px;
-        background: var(--accent-soft);
-        color: var(--accent-dark);
-        font-size: 0.93rem;
-      }
-
-      .notice-mark {
-        flex: 0 0 auto;
-        width: 23px;
-        height: 23px;
-        border-radius: 50%;
-        background: var(--accent);
-        color: white;
-        font-size: 0.78rem;
-        font-weight: 800;
-        line-height: 23px;
-        text-align: center;
-      }
-
-      footer {
-        padding: 0 0 36px;
-        color: var(--muted);
-        font-size: 0.82rem;
-        text-align: center;
-      }
-
-      @media (max-width: 680px) {
-        .hero {
-          padding-top: 62px;
-        }
-
-        .flow {
-          grid-template-columns: 1fr;
-        }
-
-        .flow-step {
-          min-height: auto;
-          padding: 22px 26px;
-        }
-
-        .flow-step + .flow-step {
-          border-top: 1px solid rgba(255, 255, 255, 0.2);
-          border-left: 0;
-        }
-
-        .flow-step + .flow-step::before {
-          top: 0;
-          left: 50%;
-          transform: translate(-50%, -50%) rotate(90deg);
-        }
-
-        .abstract {
-          text-align: left;
-        }
-      }
-    </style>
-  </head>
-
-  <body>
-    <header class="hero shell">
-      <p class="venue">ACCV 2026</p>
-      <h1><span class="accent">SF-VO</span></h1>
-      <p class="subtitle">Self-Supervised Few-Shot Adaptation for Visual Odometry</p>
-
-      <div class="authors" aria-label="Authors">
-        <a href="https://github.com/junhee98">Junhee Lee</a>
-        <a href="https://github.com/Epsilon8854">Inha Lee</a>
-        <a href="https://www.cs.cmu.edu/~jeanoh/">Jean Oh</a>
-        <a href="https://ukcheolshin.github.io/">Ukcheol Shin</a>
-        <a href="https://unist.info/">Kyungdon Joo</a>
-      </div>
-      <p class="affiliations">UNIST &nbsp;·&nbsp; Carnegie Mellon University</p>
-
-      <div class="actions" aria-label="Project resources">
-        <span class="button" aria-disabled="true">Paper · Soon</span>
-        <span class="button" aria-disabled="true">Code · Soon</span>
-      </div>
-    </header>
-
-    <main class="shell">
-      <article class="card">
-        <div class="flow" aria-label="SF-VO overview">
-          <div class="flow-step">
-            <span class="flow-label">01</span>
-            <span class="flow-title">Collect</span>
-            <span class="flow-copy">Build a target-domain episodic memory bank.</span>
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="presence">
+          <div class="avatars" aria-hidden="true">
+            <span class="avatar av-v">JL</span>
+            <span class="avatar av-a">IL</span>
+            <span class="avatar av-e">JO</span>
+            <span class="avatar av-v">US</span>
+            <span class="avatar av-a">KJ</span>
           </div>
-          <div class="flow-step">
-            <span class="flow-label">02</span>
-            <span class="flow-title">Curate</span>
-            <span class="flow-copy">Select reliable episodes using pose and motion cues.</span>
-          </div>
-          <div class="flow-step">
-            <span class="flow-label">03</span>
-            <span class="flow-title">Adapt</span>
-            <span class="flow-copy">Train compact adapters with self-supervision.</span>
+          <span class="presence-copy"><b>5 authors</b> · UNIST · CMU · KENTECH</span>
+        </div>
+
+        <span class="venue"><i></i>ACCV 2026</span>
+        <h1>SF-VO</h1>
+        <p class="hero-sub">Self-Supervised Few-Shot Adaptation for Visual Odometry</p>
+        <p class="hero-copy">Collect a few target-domain episodes, curate them with pose consistency, and train only a compact adapter on a frozen VO backbone. No labels, no depth or flow networks, no full fine-tuning.</p>
+
+        <p class="authors">
+          <a href="https://github.com/junhee98">Junhee Lee</a><sup>1</sup>,&ensp;
+          <a href="https://github.com/Epsilon8854">Inha Lee</a><sup>1</sup>,&ensp;
+          <a href="https://www.cs.cmu.edu/~jeanoh/">Jean Oh</a><sup>2</sup>,&ensp;
+          <a href="https://ukcheolshin.github.io/">Ukcheol Shin</a><sup>3,†</sup>,&ensp;
+          <a href="https://unist.info/">Kyungdon Joo</a><sup>1,†</sup>
+        </p>
+        <p class="affil">
+          <sup>1</sup>Graduate School of AI, UNIST &nbsp;
+          <sup>2</sup>The Robotics Institute, Carnegie Mellon University &nbsp;
+          <sup>3</sup>Energy AI, KENTECH &nbsp;·&nbsp; <sup>†</sup>Corresponding authors
+        </p>
+
+        <div class="actions" aria-label="Project resources">
+          <a class="btn solid" href="static/pdfs/SF-VO_ACCV2026.pdf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            Paper
+          </a>
+          <a class="btn" href="static/pdfs/SF-VO_ACCV2026_Supplementary.pdf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Supplementary
+          </a>
+          <a class="btn" href="#video">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Video
+          </a>
+          <span class="btn off" aria-disabled="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Code · soon
+          </span>
+        </div>
+
+        <div class="ticker">
+          <span class="pulse" aria-hidden="true"></span>
+          <span id="ticker-text" aria-live="polite">Episode pruning removed an over-exposed episode.</span>
+        </div>
+      </div>
+
+      <!-- live canvas -->
+      <div class="canvas" aria-label="Illustration of the SF-VO collect-then-adapt pipeline">
+        <div class="dots" aria-hidden="true"></div>
+        <div class="canvas-bar">
+          <span class="dotsrow" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="file">target_domain / kitti_seq10</span>
+          <span class="live"><i></i>adapting</span>
+        </div>
+
+        <svg class="connectors" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M118 78 C 150 60, 160 60, 178 70" fill="none" stroke="#a3a3a3" stroke-width="1.3" stroke-dasharray="4 4"/>
+          <path d="M240 120 C 236 170, 170 170, 150 205" fill="none" stroke="#a3a3a3" stroke-width="1.3" stroke-dasharray="4 4"/>
+          <path d="M185 245 C 200 245, 205 240, 222 238" fill="none" stroke="#a3a3a3" stroke-width="1.3" stroke-dasharray="4 4"/>
+        </svg>
+
+        <div class="note note-collect">
+          <span class="k">01 · collect</span>
+          <b>Episodic memory bank</b>
+          <span class="desc">Unlabeled target stream split into T-frame episodes, each scored by pose consistency 𝒞.</span>
+        </div>
+        <div class="note note-curate">
+          <span class="k">02 · curate</span>
+          <b>Episode &amp; frame pruning</b>
+          <span class="desc">Drop degenerate episodes (𝒞 &gt; μ+1.96σ) and outlier frames, keep top-K.</span>
+        </div>
+        <div class="card-adapt">
+          <span class="k">03 · adapt</span>
+          <b>Conv-Adapter on a frozen encoder</b>
+          <div class="chips">
+            <span class="chip">0.38M params</span>
+            <span class="chip">≈80 s / shot</span>
+            <span class="chip">ℒ<sub>MPC</sub></span>
           </div>
         </div>
 
-        <section class="content">
-          <h2>Abstract</h2>
-          <p class="abstract">
-            Recent data-driven visual odometry models achieve strong zero-shot
-            generalization using large-scale synthetic training data, but they can still
-            struggle in novel domains and often require costly customization. SF-VO is a
-            self-supervised collect-then-adapt framework that specializes an off-the-shelf
-            visual odometry model to a target domain using only a few selected episodes
-            and a minimal set of learnable parameters. It builds and curates an episodic
-            memory bank using pose consistency and motion statistics, then optimizes compact
-            adapters with a self-supervised multi-interval pose-consistency objective.
+        <div class="traj">
+          <div class="traj-head"><span>Trajectory · KITTI-10</span><b id="ate">ATE 13.63 → 9.55</b></div>
+          <svg viewBox="0 0 240 110" aria-hidden="true">
+            <path d="M10 95 C 40 92, 60 86, 85 74 S 130 40, 160 34 S 205 30, 230 14" fill="none" stroke="#a3a3a3" stroke-width="2" stroke-dasharray="5 4"/>
+            <path d="M10 95 C 42 94, 64 90, 92 80 S 140 56, 168 52 S 210 50, 232 38" fill="none" stroke="#f59e0b" stroke-width="2"/>
+            <path id="ours-path" d="M10 95 C 41 93, 61 87, 87 75 S 132 42, 162 37 S 206 33, 231 19" fill="none" stroke="#2563eb" stroke-width="2.4"/>
+          </svg>
+          <div class="legend"><span class="lg-gt">GT</span><span class="lg-dp">DPVO</span><span class="lg-ours">Ours (3-shot)</span></div>
+        </div>
+
+        <div class="cursor violet" id="cur-a" style="left:30%; top:40%;" aria-hidden="true">
+          <span class="arrow">↖</span><span class="tag">Curation</span>
+        </div>
+        <div class="cursor blue" id="cur-b" style="left:62%; top:66%;" aria-hidden="true">
+          <span class="arrow">↖</span><span class="tag">Adapter</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- ================= TEASER + ABSTRACT ================= -->
+    <section id="abstract">
+      <div class="wrap">
+        <div class="panel">
+          <p class="eyebrow"><i style="background:var(--amber-300)"></i>Overview</p>
+          <h2>Specialize a generalist VO model,<br>without breaking it.</h2>
+
+          <figure class="fig dotted" style="margin-top:24px">
+            <img src="static/images/teaser.png" alt="SF-VO framework illustration: collect target-domain data into an episodic memory bank, curate it, and adapt an off-the-shelf VO network with an adapter. Bar charts compare trajectory error and learnable parameters on KITTI Seq. 10." loading="lazy" style="max-width:820px; width:100%">
+            <figcaption><b>Fig. 1.</b> Given target-domain data, SF-VO builds a memory bank by collecting and curating episodes, then adapts an off-the-shelf VO network by training an attached adapter in a sample-efficient way. On KITTI Seq. 10, 3-shot SF-VO lowers ATE from 13.63 to 9.55 while training 0.38M instead of 3.38M parameters.</figcaption>
+          </figure>
+
+          <h3 style="margin-top:34px">Abstract</h3>
+          <p class="lede">
+            Recent data-driven Visual Odometry (VO) models achieve strong zero-shot generalization by leveraging large-scale synthetic training data. However, they still struggle in novel domains and often need customization for practical demands. A practical approach is to adapt the pretrained model to the target domain using unlabeled data. However, full fine-tuning is computationally expensive and can destabilize pretrained representations, while many prior VO adaptation pipelines introduce auxiliary depth or optical-flow networks. To address these challenges, we propose <b>SF-VO</b>, a self-supervised collect-then-adapt framework that specializes an off-the-shelf VO model to a target domain with minimal learnable parameters and a few selected episodes. SF-VO first constructs an episodic memory bank by collecting and curating target-domain data based on pose consistency and motion statistics, and then trains only compact adapters using a self-supervised multi-interval pose-consistency objective. Experiments on TartanAir, KITTI, and ICL-NUIM with DPVO and DROID-VO show that SF-VO achieves competitive adaptation performance with substantially fewer learnable parameters and lower adaptation cost than full fine-tuning.
           </p>
 
-          <div class="notice">
-            <span class="notice-mark" aria-hidden="true">i</span>
-            <span>Paper, code, and additional project materials will be released soon.</span>
+          <div class="stats">
+            <div class="stat s1"><div class="num">0.38<small>M</small></div><div class="lbl">learnable parameters, 11.2% of full encoder fine-tuning (3.38M) on DPVO</div></div>
+            <div class="stat s2"><div class="num">≈80<small>s / shot</small></div><div class="lbl">adaptation time, vs. ≈30 min for full fine-tuning on one RTX A6000</div></div>
+            <div class="stat s3"><div class="num">≈10<small>%</small></div><div class="lbl">of the GPU memory used by full fine-tuning</div></div>
+            <div class="stat s4"><div class="num">−14.4<small>% ATE</small></div><div class="lbl">average KITTI ATE for DROID-VO with 3 shots (54.19 → 46.37)</div></div>
           </div>
-        </section>
-      </article>
-    </main>
 
-    <footer class="shell">
-      SF-VO · ACCV 2026
-    </footer>
-  </body>
+          <div class="notes">
+            <div class="stick"><span class="k">contribution 01</span>A <b>collect-then-adapt</b> framework for few-shot target-domain specialization of VO with lightweight adapters on frozen backbones.</div>
+            <div class="stick"><span class="k">contribution 02</span>An <b>episode curation</b> strategy using pose consistency and motion statistics to remove degenerate episodes and outlier frames.</div>
+            <div class="stick"><span class="k">contribution 03</span>A <b>multi-interval pose-consistency</b> objective: no dense pose labels, photometric losses, or auxiliary depth/flow networks.</div>
+            <div class="stick"><span class="k">contribution 04</span>Validation on <b>TartanAir, KITTI, ICL-NUIM</b> with DPVO and DROID-VO at a fraction of fine-tuning cost.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIDEO ================= -->
+    <section id="video">
+      <div class="wrap">
+        <div class="panel">
+          <p class="eyebrow"><i style="background:var(--violet-300)"></i>Video</p>
+          <h2>Five-minute walkthrough</h2>
+          <div class="video">
+            <video controls preload="metadata" poster="static/videos/poster.jpg" playsinline>
+              <source src="static/videos/sfvo_video.mp4" type="video/mp4">
+              Your browser does not support HTML5 video. <a href="static/videos/sfvo_video.mp4">Download the video</a>.
+            </video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= METHOD ================= -->
+    <section id="method">
+      <div class="wrap">
+        <div class="panel">
+          <p class="eyebrow"><i style="background:var(--emerald-300)"></i>Method</p>
+          <h2>Collect, then adapt.</h2>
+          <p class="lede">SF-VO decouples target-domain data curation from model adaptation. The adapter becomes a <b>domain specialist</b> that can be attached to, or detached from, the frozen backbone, so the original generalist is always one step away.</p>
+
+          <figure class="fig dotted" style="margin-top:24px">
+            <img src="static/images/framework.png" alt="Overall SF-VO framework: data gathering into a memory bank, data curation with episodic and frame pruning, few-shot adaptation of an adapter with the multi-interval pose consistency loss." loading="lazy">
+            <figcaption><b>Fig. 2.</b> Overall framework. In the <em>Collect</em> stage, image sequences from the target domain form an episodic memory bank that is curated by pruning degenerate episodes and outlier frames. In the <em>Adapt</em> stage, the adapter is fine-tuned with the top-K highest-𝒞 episodes by minimizing the multi-interval pose-consistency loss.</figcaption>
+          </figure>
+
+          <div class="two">
+            <div class="step">
+              <span class="tag amber">Stage 1 · Collect</span>
+              <h3>Episodic memory bank with self-supervised curation</h3>
+              <ul>
+                <li><b>Pose-consistency criterion.</b> Interval-k relative poses are composed across an episode and compared with the direct endpoint estimate, inspired by loop-closure consistency in pose-graph optimization.</li>
+                <li><b>Episode pruning.</b> Episodes outside the upper 95% confidence interval of 𝒞 (little overlap, abrupt rotation, occlusion) are removed.</li>
+                <li><b>Frame pruning.</b> Frames whose rotation or translation deviates beyond s·σ (s = 1.5) of per-episode statistics are dropped.</li>
+              </ul>
+              <div class="eq">P<sub>cum</sub>(k) = P<sub>i</sub><sup>i+k</sup> · P<sub>i+k</sub><sup>i+2k</sup> ⋯ P<sub>i+T−k</sub><sup>i+T</sup>,&ensp; ℒ<sub>k</sub> = ‖P<sub>cum</sub>(k) − P<sub>i</sub><sup>i+T</sup>‖²</div>
+            </div>
+            <div class="step">
+              <span class="tag emerald">Stage 2 · Adapt</span>
+              <h3>Few-shot adapter fine-tuning</h3>
+              <ul>
+                <li><b>Top-K sampling.</b> The highest-𝒞 episodes that survive pruning are moderately challenging and most informative.</li>
+                <li><b>Appearance augmentation.</b> Color perturbation, grayscale, intensity inversion, and blur, to which pose consistency should be invariant.</li>
+                <li><b>Multi-interval pose consistency.</b> Rotation (quaternion) and translation terms over intervals {1, 3, 5}, back-propagated N<sub>p</sub> = 5 times per episode.</li>
+              </ul>
+              <div class="eq">ℒ<sub>MPC</sub> = (1/|𝓘|) Σ<sub>k∈𝓘</sub> (ℒ<sub>k</sub><sup>R</sup> + ℒ<sub>k</sub><sup>t</sup>),&ensp; 𝓘 = {1, 3, 5}</div>
+            </div>
+          </div>
+
+          <div class="split">
+            <figure class="fig">
+              <img src="static/images/adapter.png" alt="Adapter-attached encoder: Conv-Adapter with depth-wise conv, nonlinearity, and point-wise conv attached to each residual block." loading="lazy" style="max-width:520px; width:100%">
+              <figcaption><b>Fig. 3.</b> Adapter-attached encoder. A Conv-Adapter is attached to each residual block of the DPVO (two blocks) and DROID-VO (three blocks) encoders.</figcaption>
+            </figure>
+            <div>
+              <h3>Why adapters on a frozen backbone?</h3>
+              <p class="muted">Full fine-tuning without ground-truth poses can destabilize a well-trained representation. Because SF-VO only updates the Conv-Adapter, the off-the-shelf model's generalization is preserved, and swapping or detaching adapters switches between general-purpose and domain-specific inference without retraining.</p>
+              <p class="muted small">The Conv-Adapter is a bottleneck of depth-wise separable convolutions with a non-linearity followed by point-wise convolutions. In the supplementary, it outperforms LoRA, LoRA-Res, a linear bottleneck adapter, and BitFit under the same protocol.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RESULTS ================= -->
+    <section id="results">
+      <div class="wrap">
+        <div class="panel">
+          <p class="eyebrow"><i style="background:#93c5fd"></i>Results</p>
+          <h2>Target-sequence specialization</h2>
+          <p class="lede">Average ATE (m, SIM(3)-aligned, ↓) across sequences, averaged over five seeds. <span class="muted">Fine-Tune updates the full encoder with the same pose-consistency signal on all target episodes.</span></p>
+
+          <div class="tabs" role="tablist" aria-label="Dataset">
+            <button class="tab" role="tab" aria-selected="true" aria-controls="tp-kitti" id="t-kitti">KITTI</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="tp-tartan" id="t-tartan">TartanAir</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="tp-icl" id="t-icl">ICL-NUIM</button>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="tp-kitti" aria-labelledby="t-kitti">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Method</th><th>00</th><th>02</th><th>05</th><th>06</th><th>08</th><th>09</th><th>10</th><th>Avg (00–10)</th></tr></thead>
+                <tbody>
+                  <tr class="base"><td>DROID-VO</td><td>98.43</td><td>108.8</td><td>59.27</td><td>64.4</td><td>64.55</td><td>71.8</td><td>16.91</td><td>54.19</td></tr>
+                  <tr class="ft"><td>+ Fine-Tune</td><td>94.85</td><td>146.73</td><td>83.35</td><td>54.80</td><td>76.45</td><td>89.72</td><td>23.74</td><td>63.21</td></tr>
+                  <tr class="ours"><td>+ Ours (1-shot)</td><td class="best">94.78</td><td>73.78</td><td>57.89</td><td>41.00</td><td class="best">64.17</td><td class="best">55.98</td><td>11.35</td><td>46.97</td></tr>
+                  <tr class="ours"><td>+ Ours (3-shot)</td><td>95.37</td><td class="best">54.83</td><td class="best">57.50</td><td class="best">40.63</td><td>74.05</td><td>56.38</td><td class="best">10.28</td><td class="best">46.37</td></tr>
+                  <tr class="ours"><td>+ Ours (5-shot)</td><td>94.86</td><td>59.03</td><td>58.37</td><td>41.03</td><td>68.58</td><td>56.68</td><td>11.63</td><td>46.47</td></tr>
+                  <tr class="base"><td>DPVO</td><td>113.21</td><td>123.4</td><td>58.96</td><td>54.78</td><td>115.9</td><td>75.1</td><td>13.63</td><td>53.61</td></tr>
+                  <tr class="ft"><td>+ Fine-Tune</td><td>112.53</td><td>122.60</td><td>58.29</td><td>55.13</td><td>110.45</td><td>74.56</td><td>14.24</td><td>52.96</td></tr>
+                  <tr class="ours"><td>+ Ours (1-shot)</td><td class="best">109.18</td><td>111.03</td><td>56.86</td><td>54.56</td><td>104.73</td><td class="best">66.42</td><td>11.67</td><td>49.80</td></tr>
+                  <tr class="ours"><td>+ Ours (3-shot)</td><td>109.66</td><td class="best">93.05</td><td>57.46</td><td>55.35</td><td>96.63</td><td>66.81</td><td class="best">9.55</td><td class="best">47.33</td></tr>
+                  <tr class="ours"><td>+ Ours (5-shot)</td><td>110.13</td><td>110.14</td><td class="best">54.51</td><td class="best">51.99</td><td class="best">92.97</td><td>69.40</td><td>12.93</td><td>48.60</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-note">Selected sequences shown; the average covers all of 00–10. Highlight marks the best value per backbone. Full table: Tab. 2 in the paper.</p>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="tp-tartan" aria-labelledby="t-tartan" hidden>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Method</th><th>ME003</th><th>ME004</th><th>ME007</th><th>MH000</th><th>MH005</th><th>MH007</th><th>Avg (16 seq.)</th></tr></thead>
+                <tbody>
+                  <tr class="base"><td>DROID-VO</td><td>1.27</td><td>1.04</td><td>0.77</td><td>0.32</td><td>0.69</td><td>0.97</td><td>0.58</td></tr>
+                  <tr class="ft"><td>+ Fine-Tune</td><td>52.05</td><td>24.55</td><td>10.18</td><td>71.74</td><td>6.65</td><td>15.78</td><td>21.23</td></tr>
+                  <tr class="ours"><td>+ Ours (1-shot)</td><td class="best">0.98</td><td class="best">0.65</td><td>0.28</td><td>0.23</td><td>0.53</td><td class="best">0.37</td><td>0.48</td></tr>
+                  <tr class="ours"><td>+ Ours (3-shot)</td><td>0.99</td><td>0.73</td><td class="best">0.18</td><td class="best">0.22</td><td class="best">0.52</td><td>0.46</td><td class="best">0.46</td></tr>
+                  <tr class="ours"><td>+ Ours (5-shot)</td><td class="best">0.98</td><td>0.69</td><td>0.19</td><td class="best">0.22</td><td>0.56</td><td>0.40</td><td>0.49</td></tr>
+                  <tr class="base"><td>DPVO</td><td>0.66</td><td>0.31</td><td>0.13</td><td>0.21</td><td class="best">0.17</td><td>0.15</td><td>0.21</td></tr>
+                  <tr class="ft"><td>+ Fine-Tune</td><td>25.34</td><td>0.47</td><td>0.23</td><td>14.27</td><td>0.90</td><td>1.51</td><td>5.10</td></tr>
+                  <tr class="ours"><td>+ Ours (1-shot)</td><td>0.61</td><td class="best">0.28</td><td class="best">0.12</td><td class="best">0.17</td><td>0.20</td><td class="best">0.07</td><td class="best">0.19</td></tr>
+                  <tr class="ours"><td>+ Ours (3-shot)</td><td class="best">0.32</td><td>0.33</td><td class="best">0.12</td><td>0.19</td><td class="best">0.17</td><td>0.11</td><td>0.20</td></tr>
+                  <tr class="ours"><td>+ Ours (5-shot)</td><td>0.36</td><td>0.34</td><td>0.14</td><td>0.21</td><td>0.20</td><td>0.09</td><td>0.20</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-note">Backbones are pretrained on the TartanAir training split, so full fine-tuning without ground truth destabilizes them; SF-VO keeps or slightly improves the strong baseline. Full table: Tab. 1 in the paper.</p>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="tp-icl" aria-labelledby="t-icl" hidden>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Method</th><th>Living 0</th><th>Living 1</th><th>Living 2</th><th>Living 3</th><th>Office 0</th><th>Office 1</th><th>Office 2</th><th>Office 3</th><th>Avg</th></tr></thead>
+                <tbody>
+                  <tr class="base"><td>DROID-VO</td><td>0.010</td><td>0.123</td><td>0.072</td><td>0.032</td><td>0.095</td><td>0.041</td><td>0.842</td><td>0.504</td><td>0.215</td></tr>
+                  <tr class="ft"><td>+ Fine-Tune</td><td>0.054</td><td>0.295</td><td>0.079</td><td>0.175</td><td>0.015</td><td>0.574</td><td>0.886</td><td>0.880</td><td>0.370</td></tr>
+                  <tr class="ours"><td>+ Ours (1-shot)</td><td class="best">0.007</td><td class="best">0.117</td><td class="best">0.042</td><td class="best">0.020</td><td class="best">0.012</td><td class="best">0.038</td><td>0.016</td><td>0.491</td><td class="best">0.093</td></tr>
+                  <tr class="ours"><td>+ Ours (3-shot)</td><td class="best">0.007</td><td>0.126</td><td class="best">0.042</td><td>0.021</td><td class="best">0.012</td><td>0.043</td><td>0.014</td><td>0.510</td><td>0.097</td></tr>
+                  <tr class="ours"><td>+ Ours (5-shot)</td><td class="best">0.007</td><td>0.120</td><td>0.043</td><td>0.026</td><td class="best">0.012</td><td>0.044</td><td class="best">0.013</td><td class="best">0.484</td><td>0.094</td></tr>
+                  <tr class="base"><td>DPVO</td><td class="best">0.006</td><td class="best">0.006</td><td>0.023</td><td>0.010</td><td>0.067</td><td>0.012</td><td class="best">0.017</td><td>0.635</td><td>0.097</td></tr>
+                  <tr class="ft"><td>+ Fine-Tune</td><td>0.007</td><td>0.087</td><td>0.020</td><td>0.007</td><td class="best">0.006</td><td>0.009</td><td class="best">0.017</td><td>0.456</td><td>0.076</td></tr>
+                  <tr class="ours"><td>+ Ours (1-shot)</td><td class="best">0.006</td><td>0.079</td><td class="best">0.019</td><td class="best">0.006</td><td class="best">0.006</td><td class="best">0.008</td><td>0.018</td><td class="best">0.454</td><td>0.074</td></tr>
+                  <tr class="ours"><td>+ Ours (3-shot)</td><td class="best">0.006</td><td>0.088</td><td>0.022</td><td class="best">0.006</td><td class="best">0.006</td><td class="best">0.008</td><td class="best">0.017</td><td>0.504</td><td>0.082</td></tr>
+                  <tr class="ours"><td>+ Ours (5-shot)</td><td class="best">0.006</td><td>0.034</td><td>0.021</td><td class="best">0.006</td><td class="best">0.006</td><td>0.010</td><td>0.018</td><td>0.464</td><td class="best">0.071</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-note">Synthetic indoor scenes with low texture and varying lighting. Full table: Tab. 3 in the paper.</p>
+          </div>
+
+          <figure class="fig" style="margin-top:26px">
+            <img src="static/images/trajectory.png" alt="Trajectory comparison on TartanAir ME003, ME004 and KITTI Seq. 09, 10 between ground truth, DPVO, fine-tuning, and SF-VO 3-shot." loading="lazy">
+            <figcaption><b>Fig. 4.</b> Trajectory comparison on TartanAir and KITTI. SF-VO (3-shot) tracks the ground truth more closely than the off-the-shelf DPVO and full fine-tuning. Trajectories are SIM(3)-aligned with the first 50 ground-truth frames.</figcaption>
+          </figure>
+
+          <div class="grid-figs">
+            <figure class="fig">
+              <img src="static/images/trajectory_supp.png" alt="Additional trajectory visualizations on ICL-NUIM Office Room 2, Living Room 2 and TartanAir MH001, ME002." loading="lazy">
+              <figcaption><b>Additional trajectories</b> on ICL-NUIM and TartanAir (supplementary Fig. 5).</figcaption>
+            </figure>
+            <figure class="fig">
+              <img src="static/images/episode_analysis.png" alt="Episode analysis on KITTI Seq. 08: trajectory error over frame index and frames of the selected episode." loading="lazy">
+              <figcaption><b>Episode analysis on KITTI Seq. 08.</b> DPVO struggles in a selected episode with varying exposure; after specialization, SF-VO substantially reduces the trajectory error (supplementary Fig. 4).</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABLATION ================= -->
+    <section id="ablation">
+      <div class="wrap">
+        <div class="panel">
+          <p class="eyebrow"><i style="background:var(--amber-300)"></i>Analysis</p>
+          <h2>Every component pulls its weight</h2>
+          <p class="lede">Ablations on TartanAir ME003 and MH007 with DPVO, 5-shot, ATE (m, ↓).</p>
+
+          <div class="ablate">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Setting</th><th>Episode pruning</th><th>Frame pruning</th><th>Augment.</th><th>Multi-interval</th><th>ME003</th><th>MH007</th></tr></thead>
+                <tbody>
+                  <tr class="base"><td>DPVO</td><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="no">–</td><td>0.66</td><td>0.15</td></tr>
+                  <tr><td>(1)</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td>0.54</td><td>0.13</td></tr>
+                  <tr><td>(2)</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="yes">✓</td><td>0.46</td><td>0.12</td></tr>
+                  <tr><td>(3)</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td>0.45</td><td>0.12</td></tr>
+                  <tr><td>(4)</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td>0.63</td><td>0.13</td></tr>
+                  <tr><td>(5)</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="yes">✓</td><td>0.47</td><td>0.12</td></tr>
+                  <tr><td>(6)</td><td class="no">–</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td>0.52</td><td>0.12</td></tr>
+                  <tr class="ours"><td>Ours</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="best">0.36</td><td class="best">0.09</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="ablate-side">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Update scope</th><th>Params</th><th>ME003</th><th>MH007</th></tr></thead>
+                <tbody>
+                  <tr class="base"><td>DPVO</td><td>–</td><td>0.66</td><td>0.15</td></tr>
+                  <tr><td>BitFit</td><td>0.10M</td><td>0.43</td><td>0.13</td></tr>
+                  <tr class="ours"><td>Ours</td><td>0.38M</td><td class="best">0.36</td><td class="best">0.09</td></tr>
+                  <tr class="ft"><td>Fine-tune</td><td>3.38M</td><td>25.34</td><td>1.51</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Selection</th><th></th><th>ME003</th><th>MH007</th></tr></thead>
+                <tbody>
+                  <tr><td>Random-K</td><td></td><td>0.52</td><td>0.15</td></tr>
+                  <tr><td>Bottom-𝒞</td><td></td><td>0.51</td><td>0.13</td></tr>
+                  <tr class="ours"><td>Top-𝒞 (Ours)</td><td></td><td class="best">0.36</td><td class="best">0.09</td></tr>
+                </tbody>
+              </table>
+            </div>
+            </div>
+          </div>
+          <p class="table-note">Adaptation quality depends on update scope rather than parameter count: bias-only updates help a little, full-encoder updates collapse, and spatial Conv-Adapters work best. Top-𝒞 selection confirms that moderately challenging episodes carry the most useful signal.</p>
+
+          <h3 style="margin-top:36px">What curation removes</h3>
+          <p class="muted">Pose-consistency curation filters out episodes and frames that would mislead adaptation: exposure problems, homogeneous or repetitive texture, non-rigid surfaces such as water and smoke, and dynamic objects.</p>
+
+          <div class="tabs gallery-tabs" role="tablist" aria-label="Curation examples">
+            <button class="tab" role="tab" aria-selected="true" aria-controls="g-ep-kitti" id="gt1">Episode pruning · KITTI</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="g-ep-tartan" id="gt2">Episode pruning · TartanAir / ICL</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="g-fr" id="gt3">Frame pruning</button>
+          </div>
+          <div class="tabpanel" role="tabpanel" id="g-ep-kitti" aria-labelledby="gt1">
+            <figure class="fig"><img src="static/images/episode_pruning_kitti.png" alt="Pruned KITTI episodes with exposure changes, over-exposure, and repetitive texture." loading="lazy" style="max-width:820px; width:100%"><figcaption>Pruned KITTI episodes often suffer from over-exposure, exposure changes, and repetitive textures.</figcaption></figure>
+          </div>
+          <div class="tabpanel" role="tabpanel" id="g-ep-tartan" aria-labelledby="gt2" hidden>
+            <figure class="fig"><img src="static/images/episode_pruning_tartan.png" alt="Pruned TartanAir and ICL-NUIM episodes with under-exposure, homogeneous texture, repetitive texture, and non-rigid objects." loading="lazy" style="max-width:820px; width:100%"><figcaption>Pruned TartanAir (a–h) and ICL-NUIM (i–j) episodes: under-exposure, homogeneous or repetitive textures, and non-rigid objects.</figcaption></figure>
+          </div>
+          <div class="tabpanel" role="tabpanel" id="g-fr" aria-labelledby="gt3" hidden>
+            <figure class="fig"><img src="static/images/frame_pruning.png" alt="Pruned frames on KITTI, TartanAir and ICL-NUIM: dynamic objects, sudden exposure change, homogeneous texture, textureless surface." loading="lazy" style="max-width:720px; width:100%"><figcaption>Pruned frames typically correspond to tracking-failure cases: dynamic objects, sudden exposure changes, homogeneous textures, and textureless surfaces.</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= BIBTEX ================= -->
+    <section id="bibtex">
+      <div class="wrap">
+        <div class="panel">
+          <p class="eyebrow"><i style="background:var(--violet-300)"></i>Citation</p>
+          <h2>BibTeX</h2>
+          <div class="bib">
+            <button class="copy" id="copy-bib" type="button">Copy</button>
+<pre id="bib-text">@inproceedings{lee2026sfvo,
+  title     = {SF-VO: Self-Supervised Few-Shot Adaptation for Visual Odometry},
+  author    = {Lee, Junhee and Lee, Inha and Oh, Jean and Shin, Ukcheol and Joo, Kyungdon},
+  booktitle = {Proceedings of the Asian Conference on Computer Vision (ACCV)},
+  year      = {2026}
+}</pre>
+          </div>
+
+          <h3 style="margin-top:34px">Acknowledgement</h3>
+          <p class="muted small">This work was supported by the Institute of Information &amp; Communications Technology Planning &amp; Evaluation (IITP) grant funded by the Korea government (MSIT) (No.RS-2020-II201336, Artificial Intelligence Graduate School Program (UNIST); No.RS-2026-25548323, Artificial Intelligence Innovation Human Resources Development; No.RS-2026-25614738, AI Star Fellowship Support Program), and the National Research Foundation of Korea (NRF) grant funded by the Korea government (MSIT) (No.RS-2024-00457065).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>SF-VO · ACCV 2026 · <a href="https://vision3d-lab.github.io/">3D Vision &amp; Robotics Lab, UNIST</a></span>
+      <span>Contact: junhee98@unist.ac.kr</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // sticky bar border
+      var bar = document.getElementById('topbar');
+      var onScroll = function () { bar.classList.toggle('scrolled', window.scrollY > 8); };
+      window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+      // tabs (results + gallery)
+      document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+        var tabs = list.querySelectorAll('[role="tab"]');
+        tabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            tabs.forEach(function (t) {
+              var on = t === tab;
+              t.setAttribute('aria-selected', on ? 'true' : 'false');
+              document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+            });
+          });
+        });
+      });
+
+      // copy bibtex
+      var btn = document.getElementById('copy-bib');
+      btn.addEventListener('click', function () {
+        var text = document.getElementById('bib-text').innerText;
+        var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+        try {
+          navigator.clipboard.writeText(text).then(done, function () {});
+        } catch (e) {}
+      });
+
+      // live canvas: cursors + activity ticker
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var a = document.getElementById('cur-a'), b = document.getElementById('cur-b');
+      var ticker = document.getElementById('ticker-text');
+      var posA = [[30, 40], [58, 34], [44, 26], [24, 30]];
+      var posB = [[62, 66], [30, 78], [74, 72], [52, 82]];
+      var msgs = [
+        'Episode pruning removed an over-exposed episode.',
+        'Frame pruning dropped frames with a dynamic object.',
+        'Adapter trained in ≈80 s per shot, backbone frozen.',
+        'KITTI Seq. 10: ATE 13.63 → 9.55 with 3 shots.',
+        'Detach the adapter to recover the generalist model.'
+      ];
+      var i = 0;
+      setInterval(function () {
+        i = (i + 1) % 20;
+        var pa = posA[i % posA.length], pb = posB[i % posB.length];
+        a.style.left = pa[0] + '%'; a.style.top = pa[1] + '%';
+        b.style.left = pb[0] + '%'; b.style.top = pb[1] + '%';
+        ticker.style.opacity = 0;
+        setTimeout(function () { ticker.textContent = msgs[i % msgs.length]; ticker.style.opacity = 1; }, 300);
+      }, 1800);
+    })();
+  </script>
+</body>
 </html>
